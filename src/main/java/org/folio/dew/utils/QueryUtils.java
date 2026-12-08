@@ -58,24 +58,26 @@ public class QueryUtils {
   }
 
   /**
-   * Converts a collection of IDs to a CQL query string using the specified ID field.
+   * Converts a collection of IDs to a CQL query string using the specified ID field. The ids are enclosed in quotes
+   * and masked, so that an id can never change the structure of the query (CQL injection), regardless of its origin.
    *
    * @param ids     The collection of IDs to be converted.
    * @param idField The field name to be used in the CQL query.
    * @return A CQL query string representing the IDs.
    */
   public static String convertIdsToCqlQuery(Collection<String> ids, String idField) {
-    return convertFieldListToCqlQuery(ids, idField, true, false);
+    return convertFieldListToCqlQuery(ids, idField, true, true);
   }
 
   /**
-   * Converts a collection of IDs to a CQL query string using the default ID field.
+   * Converts a collection of IDs to a CQL query string using the default ID field. The ids are enclosed in quotes
+   * and masked, so that an id can never change the structure of the query (CQL injection), regardless of its origin.
    *
    * @param ids The collection of IDs to be converted.
    * @return A CQL query string representing the IDs.
    */
   public static String convertIdsToCqlQuery(Collection<String> ids) {
-    return convertFieldListToCqlQuery(ids, ID, true, false);
+    return convertFieldListToCqlQuery(ids, ID, true, true);
   }
 
   /**

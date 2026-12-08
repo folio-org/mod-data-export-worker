@@ -21,7 +21,7 @@
 * [MODEXPW-660](https://folio-org.atlassian.net/browse/MODEXPW-660) Fail EDIFACT export job when FTP or email delivery fails
 * [MODEXPW-663](https://folio-org.atlassian.net/browse/MODEXPW-663) Skip vendor account filter of the default orders integration when no integration has account numbers
 * [MODEXPW-664](https://folio-org.atlassian.net/browse/MODEXPW-664) Ignore account numbers left on default integrations in the default orders integration's vendor account filter
-* [MODEXPW-669](https://folio-org.atlassian.net/browse/MODEXPW-669) Enclose PO line ids in the manual orders export query so crafted ids cannot alter the query
+* [MODEXPW-669](https://folio-org.atlassian.net/browse/MODEXPW-669) Enclose and mask ids in CQL queries (manual orders export PO line ids, claims piece ids) so crafted ids cannot alter the query
 
 ## 2026-06-04 v3.5.1
 

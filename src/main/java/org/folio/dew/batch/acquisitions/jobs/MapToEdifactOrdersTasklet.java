@@ -9,8 +9,8 @@ import static org.folio.dew.batch.acquisitions.utils.ExportUtils.validateField;
 import static org.folio.dew.domain.dto.JobParameterNames.MANUAL_EXECUTION;
 import static org.folio.dew.domain.dto.VendorEdiOrdersExportConfig.FileFormatEnum.EDI;
 import static org.folio.dew.utils.QueryUtils.combineCqlExpressions;
+import static org.folio.dew.utils.QueryUtils.ID;
 import static org.folio.dew.utils.QueryUtils.convertFieldListToEnclosedCqlQuery;
-import static org.folio.dew.utils.QueryUtils.convertIdsToCqlQuery;
 import static org.folio.dew.utils.QueryUtils.getCqlExpressionForFieldNullValue;
 import static org.folio.dew.utils.QueryUtils.negateQuery;
 
@@ -98,7 +98,7 @@ public class MapToEdifactOrdersTasklet extends MapToEdifactTasklet {
       isManualExecution ? "" : negateQuery("purchaseOrder.manualPo==true"), // not a manual order
 
       // Order line filters
-      isManualExecution ? convertIdsToCqlQuery(ediConfig.getPoLineIds()) : "", // line explicitly requested for export
+      isManualExecution ? convertFieldListToEnclosedCqlQuery(ediConfig.getPoLineIds(), ID, true) : "", // line explicitly requested for export
       isManualExecution ? "" : "automaticExport==true", // line with automatic export
       getCqlExpressionForFieldNullValue("lastEDIExportDate"), // has not been exported yet
       convertFieldListToEnclosedCqlQuery(acqMethods, "acquisitionMethod", true), // acquisitionMethod in default list

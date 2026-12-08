@@ -255,7 +255,7 @@ class MapToEdifactOrderTaskletTest extends MapToEdifactTaskletAbstractTest {
     // Manual execution by a user: id restriction added, automaticExport and manualPo dropped, all other config filters kept
     String cqlString = "(purchaseOrder.workflowStatus==Open)" +
       " AND (purchaseOrder.vendor==d0fb5aa0-cdf1-11e8-a8d5-f2801f1b9fd1)" +
-      " AND (id==(" + PO_LINE_ID_1 + " or " + PO_LINE_ID_2 + "))" +
+      " AND (id==(\"" + PO_LINE_ID_1 + "\" or \"" + PO_LINE_ID_2 + "\"))" +
       " AND (cql.allRecords=1 NOT lastEDIExportDate=\"\")" +
       " AND (acquisitionMethod==(\"306489dd-0053-49ee-a068-c316444a8f55\"))" +
       " AND (vendorDetail.vendorAccount==(\"BRXXXXX-01\"))";
@@ -269,6 +269,29 @@ class MapToEdifactOrderTaskletTest extends MapToEdifactTaskletAbstractTest {
     Assertions.assertThat(jobExecution.getExitStatus()).isEqualTo(ExitStatus.COMPLETED);
     verify(ordersService).getPoLinesByQuery(cqlString);
     verify(ordersService).getPurchaseOrdersByIds(anyList());
+  }
+
+  @Test
+  void testEdifactOrdersExportManualByPoLineIdsEnclosesCraftedIds() throws Exception {
+    JobOperatorTestUtils testLauncher = createTestLauncher(edifactExportJob);
+    // A crafted po line id must not break out of the id==(...) term: it is enclosed in quotes, so the parentheses
+    // it contains stay inside a quoted value and the Open/vendor filters keep their AND relationship.
+    var craftedId = "x)) or ((cql.allRecords=1";
+    String cqlString = "(purchaseOrder.workflowStatus==Open)" +
+      " AND (purchaseOrder.vendor==d0fb5aa0-cdf1-11e8-a8d5-f2801f1b9fd1)" +
+      " AND (id==(\"" + PO_LINE_ID_1 + "\" or \"" + craftedId + "\"))" +
+      " AND (cql.allRecords=1 NOT lastEDIExportDate=\"\")" +
+      " AND (acquisitionMethod==(\"306489dd-0053-49ee-a068-c316444a8f55\"))" +
+      " AND (vendorDetail.vendorAccount==(\"BRXXXXX-01\"))";
+    doReturn(poLines).when(ordersService).getPoLinesByQuery(cqlString);
+    doReturn(orders).when(ordersService).getPurchaseOrdersByIds(anyList());
+    doReturn("test1").when(edifactMapper).convertForExport(any(), any(), any(), anyString());
+
+    var exportConfig = getEdifactExportConfig(SAMPLE_EDI_ORDERS_EXPORT, List.of(PO_LINE_ID_1, craftedId));
+    JobExecution jobExecution = testLauncher.startStep(MAP_TO_EDIFACT_STEP, getManualExecutionJobParameters(exportConfig), new ExecutionContext());
+
+    Assertions.assertThat(jobExecution.getExitStatus()).isEqualTo(ExitStatus.COMPLETED);
+    verify(ordersService).getPoLinesByQuery(cqlString);
   }
 
   @Test

@@ -101,11 +101,22 @@ public class QueryUtils {
    */
   public static String convertFieldListToCqlQuery(Collection<?> values, String fieldName, boolean strictMatch, boolean enclosed) {
     var prefix = String.format(strictMatch ? CQL_MATCH_STRICT : CQL_MATCH, fieldName, CQL_PREFIX);
-    var enclose = enclosed ? "\"%s\"" : "%s";
     return StreamEx.of(values)
       .map(Object::toString)
-      .map(enclose::formatted)
+      .map(value -> enclosed ? "\"%s\"".formatted(maskCqlValue(value)) : value)
       .joining(" or ", prefix, CQL_SUFFIX);
+  }
+
+  /**
+   * Masks the CQL special characters in a value that is placed between double quotes, so that the value cannot
+   * change the structure of the query (e.g. a value containing {@code "} or a backslash would otherwise close the
+   * quotes or escape the following character). The backslash is masked first, then the double quote.
+   *
+   * @param value the raw value to be enclosed in double quotes
+   * @return the value with {@code \} and {@code "} masked by a preceding backslash
+   */
+  private static String maskCqlValue(String value) {
+    return value.replace("\\", "\\\\").replace("\"", "\\\"");
   }
 
   public static String negateQuery(String cql) {

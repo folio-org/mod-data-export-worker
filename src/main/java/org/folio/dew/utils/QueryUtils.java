@@ -58,24 +58,26 @@ public class QueryUtils {
   }
 
   /**
-   * Converts a collection of IDs to a CQL query string using the specified ID field.
+   * Converts a collection of IDs to a CQL query string using the specified ID field. The ids are enclosed in quotes
+   * and masked, so that an id can never change the structure of the query (CQL injection), regardless of its origin.
    *
    * @param ids     The collection of IDs to be converted.
    * @param idField The field name to be used in the CQL query.
    * @return A CQL query string representing the IDs.
    */
   public static String convertIdsToCqlQuery(Collection<String> ids, String idField) {
-    return convertFieldListToCqlQuery(ids, idField, true, false);
+    return convertFieldListToCqlQuery(ids, idField, true, true);
   }
 
   /**
-   * Converts a collection of IDs to a CQL query string using the default ID field.
+   * Converts a collection of IDs to a CQL query string using the default ID field. The ids are enclosed in quotes
+   * and masked, so that an id can never change the structure of the query (CQL injection), regardless of its origin.
    *
    * @param ids The collection of IDs to be converted.
    * @return A CQL query string representing the IDs.
    */
   public static String convertIdsToCqlQuery(Collection<String> ids) {
-    return convertFieldListToCqlQuery(ids, ID, true, false);
+    return convertFieldListToCqlQuery(ids, ID, true, true);
   }
 
   /**
@@ -101,11 +103,22 @@ public class QueryUtils {
    */
   public static String convertFieldListToCqlQuery(Collection<?> values, String fieldName, boolean strictMatch, boolean enclosed) {
     var prefix = String.format(strictMatch ? CQL_MATCH_STRICT : CQL_MATCH, fieldName, CQL_PREFIX);
-    var enclose = enclosed ? "\"%s\"" : "%s";
     return StreamEx.of(values)
       .map(Object::toString)
-      .map(enclose::formatted)
+      .map(value -> enclosed ? "\"%s\"".formatted(maskCqlValue(value)) : value)
       .joining(" or ", prefix, CQL_SUFFIX);
+  }
+
+  /**
+   * Masks the CQL special characters in a value that is placed between double quotes, so that the value cannot
+   * change the structure of the query (e.g. a value containing {@code "} or a backslash would otherwise close the
+   * quotes or escape the following character). The backslash is masked first, then the double quote.
+   *
+   * @param value the raw value to be enclosed in double quotes
+   * @return the value with {@code \} and {@code "} masked by a preceding backslash
+   */
+  private static String maskCqlValue(String value) {
+    return value.replace("\\", "\\\\").replace("\"", "\\\"");
   }
 
   public static String negateQuery(String cql) {

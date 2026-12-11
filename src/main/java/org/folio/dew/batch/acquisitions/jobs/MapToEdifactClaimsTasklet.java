@@ -12,6 +12,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 
 import org.apache.commons.collections4.CollectionUtils;
 import org.folio.dew.batch.acquisitions.mapper.ExportResourceMapper;
@@ -67,7 +68,8 @@ public class MapToEdifactClaimsTasklet extends MapToEdifactTasklet {
 
   @Override
   protected ExportHolder buildEdifactExportHolder(VendorEdiOrdersExportConfig ediExportConfig, Map<String, Object> jobParameters) {
-    var pieces = ordersService.getPiecesByIdsAndReceivingStatus(ediExportConfig.getClaimPieceIds(), Piece.ReceivingStatusEnum.CLAIM_SENT);
+    var claimPieceIds = ediExportConfig.getClaimPieceIds().stream().map(UUID::toString).toList();
+    var pieces = ordersService.getPiecesByIdsAndReceivingStatus(claimPieceIds, Piece.ReceivingStatusEnum.CLAIM_SENT);
     if (pieces.isEmpty()) {
       throw new NotFoundException(Piece.class);
     }

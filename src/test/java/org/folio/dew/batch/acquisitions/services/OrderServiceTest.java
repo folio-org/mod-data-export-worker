@@ -70,12 +70,12 @@ class OrderServiceTest {
       allOrders.add(order);
       if (i < 50) {
         orderList1.add(order);
-        query1Builder.append(id);
+        query1Builder.append("\"").append(id).append("\"");
         if (i != 49)
           query1Builder.append(" or ");
       } else {
         orderList2.add(order);
-        query2Builder.append(id);
+        query2Builder.append("\"").append(id).append("\"");
         if (i != 59)
           query2Builder.append(" or ");
       }

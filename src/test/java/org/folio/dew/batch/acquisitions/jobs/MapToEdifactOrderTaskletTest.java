@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -255,7 +256,7 @@ class MapToEdifactOrderTaskletTest extends MapToEdifactTaskletAbstractTest {
     // Manual execution by a user: id restriction added, automaticExport and manualPo dropped, all other config filters kept
     String cqlString = "(purchaseOrder.workflowStatus==Open)" +
       " AND (purchaseOrder.vendor==d0fb5aa0-cdf1-11e8-a8d5-f2801f1b9fd1)" +
-      " AND (id==(" + PO_LINE_ID_1 + " or " + PO_LINE_ID_2 + "))" +
+      " AND (id==(\"" + PO_LINE_ID_1 + "\" or \"" + PO_LINE_ID_2 + "\"))" +
       " AND (cql.allRecords=1 NOT lastEDIExportDate=\"\")" +
       " AND (acquisitionMethod==(\"306489dd-0053-49ee-a068-c316444a8f55\"))" +
       " AND (vendorDetail.vendorAccount==(\"BRXXXXX-01\"))";
@@ -269,6 +270,20 @@ class MapToEdifactOrderTaskletTest extends MapToEdifactTaskletAbstractTest {
     Assertions.assertThat(jobExecution.getExitStatus()).isEqualTo(ExitStatus.COMPLETED);
     verify(ordersService).getPoLinesByQuery(cqlString);
     verify(ordersService).getPurchaseOrdersByIds(anyList());
+  }
+
+  @Test
+  void testEdifactOrdersExportManualByPoLineIdsRejectsCraftedIds() throws Exception {
+    JobOperatorTestUtils testLauncher = createTestLauncher(edifactExportJob);
+    // poLineIds are UUIDs (schema format: uuid): a crafted po line id can't be read from the export config,
+    // so the step fails before any PO line query is built. Quoting of ids in the query is covered by QueryUtilsTest.
+    var craftedId = "x)) or ((cql.allRecords=1";
+
+    var exportConfig = getEdifactExportConfig(SAMPLE_EDI_ORDERS_EXPORT, List.of(PO_LINE_ID_1, craftedId));
+    JobExecution jobExecution = testLauncher.startStep(MAP_TO_EDIFACT_STEP, getManualExecutionJobParameters(exportConfig), new ExecutionContext());
+
+    Assertions.assertThat(jobExecution.getExitStatus().getExitCode()).isEqualTo(ExitStatus.FAILED.getExitCode());
+    verify(ordersService, never()).getPoLinesByQuery(anyString());
   }
 
   @Test

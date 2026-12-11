@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -272,26 +273,17 @@ class MapToEdifactOrderTaskletTest extends MapToEdifactTaskletAbstractTest {
   }
 
   @Test
-  void testEdifactOrdersExportManualByPoLineIdsEnclosesCraftedIds() throws Exception {
+  void testEdifactOrdersExportManualByPoLineIdsRejectsCraftedIds() throws Exception {
     JobOperatorTestUtils testLauncher = createTestLauncher(edifactExportJob);
-    // A crafted po line id must not break out of the id==(...) term: it is enclosed in quotes, so the parentheses
-    // it contains stay inside a quoted value and the Open/vendor filters keep their AND relationship.
+    // poLineIds are UUIDs (schema format: uuid): a crafted po line id can't be read from the export config,
+    // so the step fails before any PO line query is built. Quoting of ids in the query is covered by QueryUtilsTest.
     var craftedId = "x)) or ((cql.allRecords=1";
-    String cqlString = "(purchaseOrder.workflowStatus==Open)" +
-      " AND (purchaseOrder.vendor==d0fb5aa0-cdf1-11e8-a8d5-f2801f1b9fd1)" +
-      " AND (id==(\"" + PO_LINE_ID_1 + "\" or \"" + craftedId + "\"))" +
-      " AND (cql.allRecords=1 NOT lastEDIExportDate=\"\")" +
-      " AND (acquisitionMethod==(\"306489dd-0053-49ee-a068-c316444a8f55\"))" +
-      " AND (vendorDetail.vendorAccount==(\"BRXXXXX-01\"))";
-    doReturn(poLines).when(ordersService).getPoLinesByQuery(cqlString);
-    doReturn(orders).when(ordersService).getPurchaseOrdersByIds(anyList());
-    doReturn("test1").when(edifactMapper).convertForExport(any(), any(), any(), anyString());
 
     var exportConfig = getEdifactExportConfig(SAMPLE_EDI_ORDERS_EXPORT, List.of(PO_LINE_ID_1, craftedId));
     JobExecution jobExecution = testLauncher.startStep(MAP_TO_EDIFACT_STEP, getManualExecutionJobParameters(exportConfig), new ExecutionContext());
 
-    Assertions.assertThat(jobExecution.getExitStatus()).isEqualTo(ExitStatus.COMPLETED);
-    verify(ordersService).getPoLinesByQuery(cqlString);
+    Assertions.assertThat(jobExecution.getExitStatus().getExitCode()).isEqualTo(ExitStatus.FAILED.getExitCode());
+    verify(ordersService, never()).getPoLinesByQuery(anyString());
   }
 
   @Test
